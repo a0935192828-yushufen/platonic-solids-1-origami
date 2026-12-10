@@ -324,7 +324,7 @@
             <h1>正四面體 × 正六面體 3D 摺紙互動學習器</h1>
             <span class="badge">UNIT 05・經典混搭純平面版</span>
           </div>
-          <div class="subtitle">先學會 1 張正四面體與 6 張薗部正六面體，再揭曉唯有五種、尤拉公式與 1:3 體積切割！</div>
+          <div class="subtitle">先學會 1 張正四面體與 6 張 Sonobe 正六面體，再揭曉唯有五種、尤拉公式與 1:3 體積切割！</div>
         </div>
       </div>
 
@@ -622,7 +622,7 @@
         {
           short: '3. 大 45° 平行四邊形',
           title: '步驟 3｜兩側大角 45° 斜摺成經典平行四邊形',
-          desc: '將整個左下大角沿 45° 對角線向右上方翻摺，使左邊完全貼齊右邊；對稱地將右上大角沿平行 45° 對角線向左下方翻摺，形成整齊的薗部平行四邊形。',
+          desc: '將整個左下大角沿 45° 對角線向右上方翻摺，使左邊完全貼齊右邊；對稱地將右上大角沿平行 45° 對角線向左下方翻摺，形成整齊的Sonobe 平行四邊形。',
           tip: '口訣記憶：兩次大折完成後，正面會自然出現一個斜擺的正方形結構，與兩端 45° 尖角插片！',
           cam: { yaw: 0.0, pitch: 0.35 }
         },
@@ -636,13 +636,13 @@
         {
           short: '5. 兩側插片折 90°',
           title: '步驟 5｜兩端三角形插片向上谷摺 90° 成形',
-          desc: '以中央正方形的兩條對邊為折線，將左上與右下兩片 45° 直角三角形插片「向上折起 90°」，單一立體薗部單元（Sonobe Unit）大功告成！請依樣摺滿 6 張。',
-          tip: '每個薗部單元 ＝「1 個正方形面 ＋ 2 片插片 ＋ 2 個斜向口袋」，6 張剛好貢獻 6 個面、12 片插片與 12 個口袋，完美一一配對！',
+          desc: '以中央正方形的兩條對邊為折線，將左上與右下兩片 45° 直角三角形插片「向上折起 90°」，單一立體 Sonobe 單元大功告成！請依樣摺滿 6 張。',
+          tip: '每個Sonobe 單元 ＝「1 個正方形面 ＋ 2 片插片 ＋ 2 個斜向口袋」，6 張剛好貢獻 6 個面、12 片插片與 12 個口袋，完美一一配對！',
           cam: { yaw: -0.45, pitch: 0.52 }
         },
         {
           short: '6. 六張三色互鎖',
-          title: '步驟 6｜6 張薗部無膠互鎖 → 純平面正六面體！',
+          title: '步驟 6｜6 張 Sonobe 無膠互鎖 → 純平面正六面體！',
           desc: '拖曳下方滑桿觀察 6 張三色單元如何逐片卡合：將相鄰單元的三角形插片，垂直插進正方形面的斜向口袋中！遵循「紅對紅、藍對藍、黃對黃（對面同色）」即可零失誤完工。',
           tip: '成品檢核：頂點 V = 8、稜邊 E = 12、面 F = 6，每頂點匯集 3 個正方形（3×90° = 270°）。完全無膠卻異常堅固！',
           cam: { yaw: -0.62, pitch: 0.48 }
@@ -1848,7 +1848,7 @@
           left.innerHTML = `
             <div class="mission-tabs">
               <button class="mission-btn ${state.mission === 'tet' ? 'active' : ''}" data-mission="tet">🔺 任務 A：正四面體（1 張）</button>
-              <button class="mission-btn cube ${state.mission === 'cube' ? 'active' : ''}" data-mission="cube">🧊 任務 B：正六面體（6 張薗部）</button>
+              <button class="mission-btn cube ${state.mission === 'cube' ? 'active' : ''}" data-mission="cube">🧊 任務 B：正六面體（6 張 Sonobe）</button>
             </div>
             <div class="stage-steps-row">
               ${steps.map((s, i) => `<button class="stage-btn ${i === state.stepIdx ? 'active' : ''}" data-step="${i}">${s.short}</button>`).join('')}
@@ -1916,7 +1916,7 @@
           panel.innerHTML = `
             <div class="step-header">
               <div>
-                <span class="step-kicker ${isTet ? 'teal' : ''}">${isTet ? '任務 A｜單張正方形自鎖' : '任務 B｜6 張經典薗部模組'}</span>
+                <span class="step-kicker ${isTet ? 'teal' : ''}">${isTet ? '任務 A｜單張正方形自鎖' : '任務 B｜6 張經典 Sonobe 模組'}</span>
                 <h2 class="step-title">${cur.title}</h2>
               </div>
             </div>
