@@ -118,6 +118,25 @@
     .mission-btn.active { background: #0f766e; color: #fff; }
     .mission-btn.cube.active { background: #2563eb; color: #fff; }
 
+    .net-tabs {
+      display: inline-flex; padding: 3px; border-radius: 9px;
+      background: var(--content); border: 1px solid var(--border); gap: 3px;
+    }
+    .net-btn {
+      padding: 5px 10px; border-radius: 6px; border: none;
+      font-size: 12px; font-weight: 800; background: transparent; color: var(--muted);
+      transition: all 0.15s;
+    }
+    .net-btn.active { background: #ea580c; color: #fff; }
+
+    .mantra-pill {
+      background: linear-gradient(135deg, rgba(234, 88, 12, 0.12), rgba(217, 119, 6, 0.1));
+      border: 1px solid rgba(234, 88, 12, 0.32);
+      border-radius: 10px; padding: 8px 11px;
+      font-size: 13.5px; font-weight: 900; color: var(--primary);
+      display: flex; align-items: center; gap: 6px;
+    }
+
     .stage-steps-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .stage-btn {
       padding: 5px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
@@ -322,9 +341,9 @@
         <div>
           <div class="title-row">
             <h1>正四面體 × 正六面體 3D 摺紙互動學習器</h1>
-            <span class="badge">UNIT 05・經典混搭純平面版</span>
+            <span class="badge">UNIT 05・單張展開圖直覺版</span>
           </div>
-          <div class="subtitle">先學會 1 張正四面體與 6 張 Sonobe 正六面體，再揭曉唯有五種、尤拉公式與 1:3 體積切割！</div>
+          <div class="subtitle">先看 1 張展開圖 3 步摺出正四面體與正六面體，再揭曉唯有五種、尤拉公式與 1:3 體積切割！</div>
         </div>
       </div>
 
@@ -361,7 +380,7 @@
           <canvas id="stageCanvas"></canvas>
 
           <div class="canvas-hud-top">
-            <div class="hud-pill" id="hudStatus">正四面體｜步驟 1 / 6</div>
+            <div class="hud-pill" id="hudStatus">正四面體｜步驟 1 / 3</div>
             <div class="cam-btns">
               <button class="cam-btn" id="camTop">俯視</button>
               <button class="cam-btn" id="camIso">立體</button>
@@ -371,9 +390,8 @@
 
           <div class="canvas-hud-bottom">
             <div class="legend" id="canvasLegend">
-              <span class="leg-item"><span class="leg-line"></span>谷摺（向內折）</span>
-              <span class="leg-item"><span class="leg-line mtn"></span>山摺（向外折）</span>
-              <span class="leg-item"><span class="leg-line ref"></span>對齊基準線</span>
+              <span class="leg-item"><span class="leg-line"></span>內部谷摺線（向內折）</span>
+              <span class="leg-item"><span class="leg-line" style="border-top-color:#d97706;"></span>黃色黏貼瓣（收在內部）</span>
             </div>
           </div>
         </div>
@@ -529,19 +547,21 @@
 
       const state = {
         phase: 'fold',          // 'fold' | 'theory'
-        mission: 'tet',         // 'tet' (6 steps) | 'cube' (6 steps)
-        stepIdx: 0,             // 0..5
+        mission: 'tet',         // 'tet' (3 steps) | 'cube' (3 steps)
+        tetNetType: 'big',      // 'big' | 'strip'
+        cubeNetType: 'cross',   // 'cross' | 'stair'
+        stepIdx: 0,             // 0..2
         theoryTab: 0,           // 0: Only 5, 1: Euler, 2: Inscribed 1:3
         t: 1,                   // 0..1 progress slider
         playing: false,
         moviePlaying: false,
         paletteIdx: 0,
         // Camera spherical angles (yaw, pitch, zoom)
-        yaw: -0.42,
-        pitch: 0.45,
+        yaw: 0.0,
+        pitch: 0.25,
         zoom: 1.0,
-        targetYaw: -0.42,
-        targetPitch: 0.45,
+        targetYaw: 0.0,
+        targetPitch: 0.25,
         // Theory Lab 1: Only 5 Solids
         polyP: 3,
         polyQ: 3,
@@ -557,95 +577,59 @@
       };
 
       /* =======================================================================
-         4. Curriculum Content Definitions
+         4. Curriculum Content Definitions (Single-Sheet Net 3-Step Folding!)
       ======================================================================= */
       const TET_STEPS = [
         {
-          short: '1. 四等分條',
-          title: '步驟 1｜正方形摺成 1:4 窄長條',
-          desc: '取 1 張 15×15 cm 色紙（白面朝上、色面朝下）。先上下對摺壓出水平中線後展開，將上下兩邊同時摺齊中線，最後再沿中線合摺，成為寬 1/4（3.75 cm）的四層窄長條！',
-          tip: '關鍵結構：下方是封閉的實心摺脊，上方則是雙層開口（最後一步用來塞入插片自鎖的秘密口袋！）。',
-          cam: { yaw: 0.0, pitch: 0.55 }
+          short: '1. 認識展開圖',
+          mantra: '一句口訣：4 面全等正△・3 條藍線・3 片黃瓣！',
+          title: '步驟 1｜認識正四面體單張展開圖（僅有的 2 種！）',
+          desc: '正四面體是結構最精簡的柏拉圖立體，在數學上恰好只有「大三角形型」與「四連長條型」這 2 種展開圖！用剪刀沿外框剪下後，先把 3 條藍色內部摺線與 3 片黃色黏貼瓣全部朝同一側預壓摺痕。',
+          tip: '尤拉邊瓣定理初登場：正四面體有 V = 4 頂點、E = 6 稜、F = 4 面。展開圖必有 F − 1 = 3 條內部摺線，剩餘 E − (F − 1) = V − 1 = 3 條接縫，故恰好只需要 3 片黏貼瓣！',
+          cam: { yaw: 0.0, pitch: 0.22 }
         },
         {
-          short: '2. 定 1/2 中線',
-          title: '步驟 2｜長條縱向對摺定出 1/2 基準線',
-          desc: '將剛剛得到的 1:4 窄長條再次上下對摺壓實後「展開」，在長條正中央留下一條清晰的水平中線（距底邊高度為 W/2）。',
-          tip: '為什麼要這條中線？因為接下來只要讓角點落在中線上，就能免用量角器摺出 100% 精準的 60°！（直接呼應 UNIT 01 正三角形原理！）',
-          cam: { yaw: 0.0, pitch: 0.35 }
+          short: '2. 沿 3 條線立體摺起',
+          mantra: '一句口訣：3 條藍線全向內折・尖端自然靠攏！',
+          title: '步驟 2｜沿 3 條藍線同步向內谷摺，立體成形！',
+          desc: '拖曳下方「立體摺起」滑桿！只要將 3 條藍色內部摺線同步向內折起，原本攤平在桌面的 4 片正三角形就會立刻合圍起來——直到相鄰兩面二面角收緊至精準的 arccos(1/3) ≈ 70.5°！',
+          tip: '切換上方「大三角形型／長條型」親自比較：兩種展開圖長得完全不同，但 3 條藍線都構成 4 個面的「生成樹」，向內摺起後保證合體成一模一樣的正四面體！',
+          cam: { yaw: -0.58, pitch: 0.56 }
         },
         {
-          short: '3. 關鍵 60° 摺',
-          title: '步驟 3｜左上角落在中線上 → 精準 60°！',
-          desc: '壓住左下角當圓心，將「左上角」往右下方斜摺，使左上角精準落在步驟 2 的 1/2 中線上，壓出第一道 60° 斜摺線，並將左側露出的 30°-60°-90° 小餘角收折整齊。',
-          tip: '幾何驗證：折過去的短邊長 = W，落點距底邊 = W/2，構成 1 : √3 : 2 的 30°-60°-90° 直角三角形，故斜邊與底邊夾角精準為 60°！',
-          cam: { yaw: 0.0, pitch: 0.28 }
-        },
-        {
-          short: '4. 連摺五正△',
-          title: '步驟 4｜借邊連摺出 5 個連續正三角形',
-          desc: '完全不需直尺！將左端 60° 斜邊向上貼齊長條上邊壓出第 2 道摺線；再將新斜邊貼齊下邊壓出第 3 道……依序交替連摺出 T₁、T₂、T₃、T₄（四個面）與 T₅（插片），尾端餘紙往後折齊。',
-          tip: '長度驗算：5 個正三角形共需長度 2√3 W ≈ 3.464 W，剛好小於長條總長 4W，一張正方形不多不少剛剛好！',
-          cam: { yaw: 0.0, pitch: 0.3 }
-        },
-        {
-          short: '5. 3D 捲合立體',
-          title: '步驟 5｜5 連正三角形條 3D 捲合成正四面體',
-          desc: '把摺好的 5 連正三角形條展開攤平。接著沿 T₁–T₂、T₂–T₃、T₃–T₄、T₄–T₅ 四道摺線「全部朝同一方向向內谷摺」，拖曳進度滑桿，親眼見證條狀展開圖捲合成正四面體！',
-          tip: '空間驚奇：正四面體其實有「大三角形」與「四連平行四邊形長條」兩種展開圖！捲合時相鄰兩面二面角恰為 arccos(1/3) ≈ 70.53°。',
-          cam: { yaw: -0.55, pitch: 0.52 }
-        },
-        {
-          short: '6. 口袋自鎖完成',
-          title: '步驟 6｜第 5 片推進口袋自鎖・純平面正四面體完工！',
-          desc: '捲合後第 5 片正三角形插片（T₅）會剛好蓋在第 1 面（T₁）上方。輕輕撥開 T₁ 斜邊的雙層口袋，把 T₅ 整個滑進去卡緊——零膠水、四面皆純平面的正四面體完成！',
-          tip: '成品檢核：頂點 V = 4、稜邊 E = 6、面 F = 4，每頂點匯集 3 個正三角形（3×60° = 180°）。以 15 cm 色紙摺出，成品邊長約 4.33 cm！',
-          cam: { yaw: -0.58, pitch: 0.45 }
+          short: '3. 邊瓣黏合完工',
+          mantra: '一句口訣：3 片黃瓣收內側黏緊・V = 4 完工！',
+          title: '步驟 3｜3 片黃色黏貼瓣收在內側黏合・完工！',
+          desc: '將 3 片黃色黏貼瓣全部收進模型內部，塗少許白膠或貼雙面膠與對邊貼合壓緊（完全不外露！）——一顆邊長精準 4.33 cm、四面如鏡般平整的正四面體立刻完工！',
+          tip: '成品檢核：頂點 V = 4（V₁～V₄）、稜邊 E = 6、面 F = 4，每頂點匯集 3 個正三角形（3×60° = 180°）。請妥善保存，下單元將與同邊長 4.33 cm 正八面體合體密鋪空間！',
+          cam: { yaw: -0.64, pitch: 0.48 }
         }
       ];
 
       const CUBE_STEPS = [
         {
-          short: '1. 雙門櫥櫃摺',
-          title: '步驟 1｜左右對摺定中線 → 雙門櫥櫃摺',
-          desc: '取 1 張 15×15 cm 色紙（白面朝上、色面朝下）。先左右對摺壓出垂直中線後展開，再將左右兩邊同時向內摺齊中線，形成寬度一半的雙門長方形（色面朝上）。',
-          tip: '課堂備料建議：共摺 6 張相同模組，推薦使用「紅、藍、黃 3 色各 2 張」，組裝後對面同色、視覺效果最清晰！',
-          cam: { yaw: 0.0, pitch: 0.48 }
+          short: '1. 認識展開圖',
+          mantra: '一句口訣：6 面正方形・5 條藍線・7 片黃瓣！',
+          title: '步驟 1｜認識正六面體單張展開圖（11 種之經典 2 款）',
+          desc: '正六面體（正立方體）在數學上共有 11 種不同展開圖（跟正八面體竟然一樣多！）。沿實線外框剪下第 4 頁底圖後，先拿直尺壓住 5 條藍色內部摺線與 7 片黃色邊瓣，全部朝同一面預壓摺痕。',
+          tip: '尤拉邊瓣定理驗證：正六面體 V = 8、E = 12、F = 6，展開圖必有 F − 1 = 5 條內部摺線，剩餘 E − 5 = V − 1 = 7 條接縫，故恰好需要 7 片黏貼瓣！',
+          cam: { yaw: 0.0, pitch: 0.24 }
         },
         {
-          short: '2. 兩小角 45°',
-          title: '步驟 2｜左下角與右上角各內摺 45° 小三角',
-          desc: '只折動門片：將「左下角」向上摺成 1×1 的 45° 小直角三角形（使底邊對齊中線）；對稱地將「右上角」向下摺成同樣大小的 45° 小直角三角形。',
-          tip: '防呆檢查：兩片小三角形呈現「180° 旋轉對稱（點對稱）」，而不是左右鏡像！所有 6 張模組務必折成同一手性方向。',
-          cam: { yaw: 0.0, pitch: 0.35 }
+          short: '2. 沿 5 條線立體摺起',
+          mantra: '一句口訣：5 條藍線全折 90°・自動蓋上盒蓋！',
+          title: '步驟 2｜沿 5 條藍線全向內折 90°，立體箱成形！',
+          desc: '拖曳下方「立體摺起」滑桿！所有 5 條藍色摺線都向內折成精準直角 90°：四周 4 片牆面豎起後，最後一片盒蓋自然扣上——你還能切換上方「十字型／階梯型」，直觀比較兩種展開圖如何折出同一顆正立方體！',
+          tip: '空間直覺訓練：在十字型展開圖上，相隔一格的兩個正方形摺起來後必為「對面」（平行且不相交）；試著在階梯型展開圖上也找出 3 組對面！',
+          cam: { yaw: -0.62, pitch: 0.54 }
         },
         {
-          short: '3. 大 45° 平行四邊形',
-          title: '步驟 3｜兩側大角 45° 斜摺成經典平行四邊形',
-          desc: '將整個左下大角沿 45° 對角線向右上方翻摺，使左邊完全貼齊右邊；對稱地將右上大角沿平行 45° 對角線向左下方翻摺，形成整齊的Sonobe 平行四邊形。',
-          tip: '口訣記憶：兩次大折完成後，正面會自然出現一個斜擺的正方形結構，與兩端 45° 尖角插片！',
-          cam: { yaw: 0.0, pitch: 0.35 }
-        },
-        {
-          short: '4. 插袋自鎖單元',
-          title: '步驟 4｜塞入對側門片鎖定，翻面露出正方形',
-          desc: '將步驟 3 翻摺過來的兩個大三角邊緣，順手塞進對側門片內側扣住（讓單元不易鬆散）。接著將整張翻面，平滑的正方形面朝下，兩道對角斜口袋清晰可見！',
-          tip: '幾何彩蛋：如果原色紙邊長為 s = 15 cm，此時中央正方形的邊長是多少？（答案是 s·√2/4 ≈ 5.30 cm，學習單裡一起證明！）',
-          cam: { yaw: 0.0, pitch: 0.38 }
-        },
-        {
-          short: '5. 兩側插片折 90°',
-          title: '步驟 5｜兩端三角形插片向上谷摺 90° 成形',
-          desc: '以中央正方形的兩條對邊為折線，將左上與右下兩片 45° 直角三角形插片「向上折起 90°」，單一立體 Sonobe 單元大功告成！請依樣摺滿 6 張。',
-          tip: '每個Sonobe 單元 ＝「1 個正方形面 ＋ 2 片插片 ＋ 2 個斜向口袋」，6 張剛好貢獻 6 個面、12 片插片與 12 個口袋，完美一一配對！',
-          cam: { yaw: -0.45, pitch: 0.52 }
-        },
-        {
-          short: '6. 六張三色互鎖',
-          title: '步驟 6｜6 張 Sonobe 無膠互鎖 → 純平面正六面體！',
-          desc: '拖曳下方滑桿觀察 6 張三色單元如何逐片卡合：將相鄰單元的三角形插片，垂直插進正方形面的斜向口袋中！遵循「紅對紅、藍對藍、黃對黃（對面同色）」即可零失誤完工。',
-          tip: '成品檢核：頂點 V = 8、稜邊 E = 12、面 F = 6，每頂點匯集 3 個正方形（3×90° = 270°）。完全無膠卻異常堅固！',
-          cam: { yaw: -0.62, pitch: 0.48 }
+          short: '3. 邊瓣黏合完工',
+          mantra: '一句口訣：7 片黃瓣收內側黏緊・V = 8 完工！',
+          title: '步驟 3｜7 片黃色黏貼瓣收在內側黏合・完工！',
+          desc: '將 7 片黃色黏貼瓣全部藏進立方體內側，依序黏好四面垂直側稜，最後蓋上盒蓋壓緊——一顆邊長精準 3.60 cm、直角筆直俐落的正六面體立刻大功告成！',
+          tip: '成品檢核：頂點 V = 8（V₁～V₈）、稜邊 E = 12、面 F = 6，每頂點匯集 3 個正方形（3×90° = 270°）。準備好進入第二篇，親眼見證正四面體如何藏在這顆立方體裡（體積比 1:3）！',
+          cam: { yaw: -0.66, pitch: 0.46 }
         }
       ];
 
@@ -872,534 +856,259 @@
       }
 
       /* =======================================================================
-         6. Phase 1A: Single-Square Strip Regular Tetrahedron (6 Steps)
+         6. Phase 1: Single-Sheet Net 3D Folding Engine (Tetrahedron & Cube)
       ======================================================================= */
-      function buildTetScene(sc) {
+      function makeTrapezoidFlap(P, Q, insidePt, w, inset) {
+        const e = V3.sub(Q, P);
+        const eU = V3.norm(e);
+        const mid = V3.scale(V3.add(P, Q), 0.5);
+        let out = V3.sub(mid, insidePt);
+        out = V3.sub(out, V3.scale(eU, V3.dot(out, eU)));
+        out = V3.norm(out);
+        return {
+          hinge: [P, Q],
+          pts: [
+            P, Q,
+            V3.add(V3.sub(Q, V3.scale(eU, inset)), V3.scale(out, w)),
+            V3.add(V3.add(P, V3.scale(eU, inset)), V3.scale(out, w))
+          ]
+        };
+      }
+
+      function polyCentroid(pts) {
+        let s = [0, 0, 0];
+        for (const p of pts) s = V3.add(s, p);
+        return V3.scale(s, 1 / pts.length);
+      }
+
+      function foldAndRenderNet(sc, nodes, rootId, targetFold, captionFlat, targetDegLabel, accentColor) {
         const pal = WASHI_PALETTES[state.paletteIdx];
         const t = easeInOut(state.t);
         const step = state.stepIdx;
-        const eps = 0.008;
 
-        // Helper for strip coordinates: strip length L = 3.2, width W = 0.8 (4:1 ratio)
-        const sW = 0.78;
-        const sL = sW * 4;
-        const x0 = -sL / 2;
-        const y0 = -sW / 2;
-        const invSqrt3 = 1 / Math.sqrt(3);
+        const byId = {};
+        nodes.forEach(n => {
+          byId[n.id] = {
+            id: n.id,
+            parent: n.parent,
+            hinge: n.hinge ? n.hinge.map(p => p.slice()) : null,
+            pts: n.pts.map(p => p.slice()),
+            label: n.label,
+            flaps: n.flaps.map(f => ({ hinge: f.hinge.map(p => p.slice()), pts: f.pts.map(p => p.slice()) })),
+            normal: [0, 0, 1],
+            children: []
+          };
+        });
+        nodes.forEach(n => { if (n.parent) byId[n.parent].children.push(n.id); });
 
-        if (step === 0) {
-          // Step A1: Square [-1.3, 1.3] x [-1.3, 1.3] -> cupboard -> fold in half to 1:4 strip
-          const h = 1.25; // half side of square (total 2.5)
-          // Phase 0..0.55: top and bottom quarters fold toward y=0
-          const t1 = easeInOut(Math.min(1, t / 0.55));
-          // Phase 0.55..1: upper half folds down onto lower half along y=0
-          const t2 = easeInOut(Math.max(0, (t - 0.55) / 0.45));
-          const a1 = t1 * Math.PI;
-          const a2 = t2 * Math.PI;
+        const foldRad = step === 0 ? 0 : (step === 1 ? t * targetFold : targetFold);
+        const flapFoldRad = step === 0
+          ? t * 0.35
+          : (step === 1 ? 0.35 + t * (targetFold - 0.35) : targetFold * (1 + 0.12 * t));
 
-          const xL = -h, xR = h;
-          const yBot = -h, yQ1 = -h / 2, yMid = 0, yQ3 = h / 2, yTop = h;
-
-          // Build 4 horizontal bands of the square:
-          // Band 0: [yBot, yQ1] rotates around y=yQ1 by +a1 (folds UP toward +Z then onto [yQ1, yMid])
-          const rotX = (pt, yAxis, ang) => rotateAroundAxis(pt, [0, yAxis, 0], [1, 0, 0], ang);
-
-          let b0 = [[xL, yBot, 0], [xR, yBot, 0], [xR, yQ1, 0], [xL, yQ1, 0]].map(p => rotX(p, yQ1, a1));
-          let b1 = [[xL, yQ1, 0], [xR, yQ1, 0], [xR, yMid, 0], [xL, yMid, 0]];
-          let b2 = [[xL, yMid, 0], [xR, yMid, 0], [xR, yQ3, 0], [xL, yQ3, 0]];
-          let b3 = [[xL, yQ3, 0], [xR, yQ3, 0], [xR, yTop, 0], [xL, yTop, 0]].map(p => rotX(p, yQ3, -a1));
-
-          // Lift z slightly to prevent z-fighting when folded flat
-          b0 = b0.map(p => [p[0], p[1], p[2] + eps * t1]);
-          b3 = b3.map(p => [p[0], p[1], p[2] + eps * t1]);
-
-          // Second fold: upper half (b2 & b3) folds down around y=0 onto lower half (b1 & b0)
-          const rotUpper = (pts, zOff) => pts.map(p => {
-            const r = rotX([p[0], p[1], p[2] + zOff], 0, -a2);
-            return [r[0], r[1], r[2] + (t2 > 0.5 ? eps * 2 : 0)];
+        function rotateSubtree(nodeId, A, U, rad) {
+          const nd = byId[nodeId];
+          const R = p => rotateAroundAxis(p, A, U, rad);
+          nd.pts = nd.pts.map(R);
+          if (nd.hinge) nd.hinge = nd.hinge.map(R);
+          nd.flaps.forEach(f => {
+            f.hinge = f.hinge.map(R);
+            f.pts = f.pts.map(R);
           });
-          b2 = rotUpper(b2, 0);
-          b3 = rotUpper(b3, eps);
+          nd.normal = V3.norm(rotateAroundAxis(nd.normal, [0, 0, 0], U, rad));
+          nd.children.forEach(cid => rotateSubtree(cid, A, U, rad));
+        }
 
-          // Center vertically as it folds into strip
-          const yShift = t2 * (h * 0.25);
-          const shift = pts => pts.map(p => [p[0], p[1] + yShift, p[2]]);
-
-          sc.addPoly(shift(b1), { doubleSided: true, frontColor: pal.front, backColor: pal.back });
-          sc.addPoly(shift(b0), { doubleSided: true, frontColor: pal.front, backColor: pal.back, zBias: 0.005 });
-          sc.addPoly(shift(b2), { doubleSided: true, frontColor: pal.front, backColor: pal.back, zBias: 0.01 });
-          sc.addPoly(shift(b3), { doubleSided: true, frontColor: pal.front, backColor: pal.back, zBias: 0.015 });
-
-          // Crease guides
-          if (t1 < 0.9) {
-            sc.addLine([xL, yQ1 + yShift, 0.02], [xR, yQ1 + yShift, 0.02], { color: '#2563eb', dash: [6, 4] });
-            sc.addLine([xL, yQ3 + yShift, 0.02], [xR, yQ3 + yShift, 0.02], { color: '#2563eb', dash: [6, 4] });
-            sc.addLine([xL, yMid + yShift, 0.02], [xR, yMid + yShift, 0.02], { color: '#059669', width: 1.8 });
-          } else {
-            sc.addLine([xL, yMid + yShift, 0.04], [xR, yMid + yShift, 0.04], { color: '#2563eb', dash: [6, 4] });
-            if (t2 > 0.85) {
-              sc.addLabel([0, yShift - h * 0.65, 0.05], '1 : 4 窄長條（上方為雙層開口口袋）', { color: pal.accent });
+        function foldPreOrder(nodeId) {
+          const nd = byId[nodeId];
+          nd.children.forEach(cid => {
+            const ch = byId[cid];
+            if (foldRad > 0.0001) {
+              const A = ch.hinge[0], B = ch.hinge[1];
+              let U = V3.norm(V3.sub(B, A));
+              const chCen = polyCentroid(ch.pts);
+              if (V3.dot(V3.cross(U, V3.sub(chCen, A)), nd.normal) < 0) U = V3.scale(U, -1);
+              rotateSubtree(cid, A, U, foldRad);
             }
-          }
-          return;
-        }
-
-        if (step === 1) {
-          // Step A2: Fold 1:4 strip in half lengthwise (y=0) and unfold to reveal midline
-          // t: 0 -> 0.5 folds up 180 deg, 0.5 -> 1 unfolds back to 0 leaving green midline
-          const foldPhase = t <= 0.5 ? easeInOut(t * 2) : easeInOut((1 - t) * 2);
-          const ang = foldPhase * Math.PI * 0.96;
-
-          const botHalf = [[x0, y0, 0], [x0 + sL, y0, 0], [x0 + sL, 0, 0], [x0, 0, 0]];
-          const topHalf = [[x0, 0, 0], [x0 + sL, 0, 0], [x0 + sL, y0 + sW, 0], [x0, y0 + sW, 0]]
-            .map(p => rotateAroundAxis(p, [0, 0, 0], [1, 0, 0], -ang));
-
-          sc.addPoly(botHalf, { doubleSided: true, frontColor: pal.back, backColor: pal.front });
-          sc.addPoly(topHalf, { doubleSided: true, frontColor: pal.back, backColor: pal.front, zBias: 0.01 });
-
-          sc.addLine([x0 - 0.1, 0, 0.03], [x0 + sL + 0.1, 0, 0.03], {
-            color: t > 0.5 ? '#059669' : '#2563eb',
-            dash: t > 0.5 ? null : [6, 4],
-            width: 2.5
+            foldPreOrder(cid);
           });
-          sc.addLabel([0, y0 - 0.25, 0.04], t > 0.55 ? '1/2 水平基準線（距底邊 W/2）已建立！' : '長條沿水平中線對摺再展開', { color: '#059669' });
-          return;
         }
+        foldPreOrder(rootId);
 
-        if (step === 2) {
-          // Step A3: Exact 60° fold at left end — top-left corner (x0, y0+sW) folds onto midline y=0 around (x0, y0)
-          // Crease runs from B0=(x0, y0) to A1=(x0 + sW/sqrt(3), y0+sW)
-          const B0 = [x0, y0, 0];
-          const A1 = [x0 + sW * invSqrt3, y0 + sW, 0];
-          const TL = [x0, y0 + sW, 0];
-          const BR = [x0 + sL, y0, 0];
-          const TR = [x0 + sL, y0 + sW, 0];
-
-          const axisU = V3.norm(V3.sub(A1, B0));
-          const ang = -t * Math.PI * 0.99; // fold flap over to the right (+Z then down)
-
-          const leftFlap = [B0, A1, TL].map(p => {
-            const r = rotateAroundAxis(p, B0, axisU, ang);
-            return [r[0], r[1], r[2] + eps * t];
-          });
-          const mainBody = [B0, BR, TR, A1];
-
-          sc.addPoly(mainBody, { doubleSided: true, frontColor: pal.back, backColor: pal.front });
-          sc.addPoly(leftFlap, { doubleSided: true, frontColor: pal.back, backColor: pal.front, zBias: 0.015 });
-
-          // Midline reference
-          sc.addLine([x0, 0, 0.02], [x0 + sL, 0, 0.02], { color: '#059669', width: 1.8 });
-          // 60 deg crease line
-          sc.addLine([B0[0], B0[1], 0.03], [A1[0], A1[1], 0.03], { color: '#2563eb', dash: [6, 4], width: 2.6 });
-
-          // Landing target on midline
-          const targetP = [x0 + sW * Math.sqrt(3) / 2, 0, 0.04];
-          sc.addPoint(targetP, { color: '#dc2626', r: 5.5, label: '落點 P（中線上）' });
-          sc.addPoint(B0, { color: '#0f172a', r: 4.5, label: '固定角 B₀' });
-          if (t < 0.85) {
-            sc.addLine([TL[0], TL[1], 0.05], targetP, { color: '#ea580c', width: 2.4, arrow: true });
-          }
-          sc.addLabel([x0 + sW * 0.95, y0 - 0.25, 0.04], '斜邊 = W、高 = W/2  ⇒  精準 60°！', { color: '#dc2626' });
-          return;
-        }
-
-        if (step === 3) {
-          // Step A4: Zig-zag crease 5 equilateral triangles along strip
-          const B = [], A = [];
-          for (let k = 0; k <= 3; k++) B.push([x0 + (2 * k) * sW * invSqrt3, y0, 0]);
-          for (let k = 0; k <= 2; k++) A.push([x0 + (2 * k + 1) * sW * invSqrt3, y0 + sW, 0]);
-          // Triangles:
-          // T1: B0, B1, A0
-          // T2: A0, B1, A1
-          // T3: B1, B2, A1
-          // T4: A1, B2, A2
-          // T5: B2, B3, A2
-          const tris = [
-            [B[0], B[1], A[0]],
-            [A[0], B[1], A[1]],
-            [B[1], B[2], A[1]],
-            [A[1], B[2], A[2]],
-            [B[2], B[3], A[2]]
-          ];
-          const triColors = [pal.back, shadeHex(pal.back, 0.92), pal.back, shadeHex(pal.back, 0.92), '#fbbf24'];
-
-          // Progressive reveal of creases & gentle demo bounce of the active crease
-          const activeSeg = Math.min(4, Math.floor(t * 4.999));
-          for (let i = 0; i < 5; i++) {
-            sc.addPoly(tris[i], {
-              doubleSided: true,
-              frontColor: i <= activeSeg ? triColors[i] : '#cbd5e1',
-              backColor: pal.front,
-              stroke: 'rgba(15,23,42,0.55)',
-              lineWidth: 1.5
-            });
-            const c = V3.scale(V3.add(V3.add(tris[i][0], tris[i][1]), tris[i][2]), 1 / 3);
-            sc.addLabel([c[0], c[1], 0.03], i < 4 ? `面 T${i + 1}` : '插片 T5', {
-              color: i < 4 ? '#ffffff' : '#78350f',
-              bg: i < 4 ? 'rgba(15,23,42,0.55)' : 'rgba(254,243,199,0.92)',
-              size: 11.5
-            });
-          }
-
-          // Right tiny leftover tucked back
-          const tail = [B[3], [x0 + sL, y0, 0], [x0 + sL, y0 + sW, 0], A[2]];
-          const tailT = easeInOut(Math.max(0, (t - 0.78) / 0.22));
-          const tailAxis = V3.norm(V3.sub(A[2], B[3]));
-          const foldedTail = tail.map(p => rotateAroundAxis(p, B[3], tailAxis, tailT * Math.PI * 0.98));
-          sc.addPoly(foldedTail, { doubleSided: true, frontColor: '#94a3b8', backColor: pal.front, zBias: -0.005 });
-
-          // Highlight the 4 internal 60-deg creases
-          const creases = [[A[0], B[1]], [B[1], A[1]], [A[1], B[2]], [B[2], A[2]]];
-          creases.forEach((c, idx) => {
-            if (idx <= activeSeg) {
-              sc.addLine([c[0][0], c[0][1], 0.03], [c[1][0], c[1][1], 0.03], {
-                color: '#2563eb', dash: [6, 4], width: 2.5
-              });
-            }
-          });
-          sc.addLabel([0, y0 - 0.28, 0.04], '交替貼齊上下邊 → 5 個全等正三角形（4 面 + 1 自鎖插片）', { color: '#0f172a' });
-          return;
-        }
-
-        // Step A5 (3D rolling) and Step A6 (T5 tuck-in lock & 360 view)
-        // Exact side length a = 1.6 for great visual prominence
-        const a = 1.55;
-        const hTri = a * Math.sqrt(3) / 2;
-        // Flat 2D strip coordinates anchored around T1 centered near origin
-        const cx = -a * 0.5, cy = -hTri * 0.35;
-        const B0 = [cx, cy, 0];
-        const B1 = [cx + a, cy, 0];
-        const A0 = [cx + a * 0.5, cy + hTri, 0];
-        const A1 = [cx + a * 1.5, cy + hTri, 0];
-        const B2 = [cx + a * 2.0, cy, 0];
-        const A2 = [cx + a * 2.5, cy + hTri, 0];
-        const B3 = [cx + a * 3.0, cy, 0];
-
-        const dihedralFold = Math.acos(-1 / 3); // 109.4712 deg
-        const rollT = step === 4 ? t : 1;
-        const tuckT = step === 5 ? t : 0;
-
-        // Progressive folding angles for the 4 hinges
-        const ang1 = rollT * dihedralFold;
-        const ang2 = rollT * dihedralFold;
-        const ang3 = rollT * dihedralFold;
-        // For T5: in step 4 folds to 92% so student sees it hovering just outside T1; in step 5 snaps cleanly inside T1!
-        const ang4 = step === 4
-          ? rollT * dihedralFold * 0.92
-          : dihedralFold * (0.92 + 0.08 * tuckT);
-
-        // Helper: apply sequential rotations along chain of hinges
-        // Hinge 1: edge B1 -> A0 (axis pointing so positive angle folds A1 UP toward +Z)
-        // Let's verify sign: B1->A0 = (-a/2, hTri, 0). Vector from B1 to A1 = (+a/2, hTri, 0).
-        // Cross(B1->A0, B1->A1) = (0, 0, -a*hTri) -> points -Z! So use axis A0 -> B1 for +Z!
-        function foldChain(pt, hingesCount) {
-          let p = pt.slice();
-          // We must transform the hinge vertices themselves as earlier hinges fold!
-          // Easiest way: compute folded vertices sequentially!
-          return p;
-        }
-
-        // Compute exact folded vertices sequentially!
-        const pB0 = B0, pB1 = B1, pA0 = A0;
-
-        // Hinge 1: A0 -> B1 folds {A1, B2, A2, B3}
-        const u1 = V3.norm(V3.sub(pB1, pA0));
-        const r1 = p => rotateAroundAxis(p, pA0, u1, ang1);
-        const pA1 = r1(A1);
-        let qB2 = r1(B2), qA2 = r1(A2), qB3 = r1(B3);
-
-        // Hinge 2: B1 -> A1 folds {B2, A2, B3}
-        // Check orientation in flat frame: B1->A1 = (+a/2, +hTri), B1->B2 = (+a, 0)
-        // Cross(B1->A1, B1->B2) = (0, 0, -a*hTri) -> -Z! So axis A1 -> B1 gives +Z!
-        // Wait: let's verify! In local plane of T2 (A0, B1, A1), A0 is on the left of B1->A1, B2 is on the right.
-        // We want B2 to fold TOWARD the interior (same side as A0, i.e., +normal of T2).
-        // Compute current inward normal of T2 = norm(cross(pB1 - pA0, pA1 - pA0))?
-        // In flat state: pB1-pA0 = (+a/2, -hTri), pA1-pA0 = (+a, 0) -> cross = (0,0, +a*hTri) (+Z!).
-        // Check cross(pA1 - pB1, qB2 - pB1) in flat state: (+a/2, +hTri) x (+a, 0) = (0,0, -a*hTri) (-Z!).
-        // So rotating around (pB1 - pA1) moves qB2 toward +normal of T2!
-        const u2 = V3.norm(V3.sub(pB1, pA1));
-        const r2 = p => rotateAroundAxis(p, pA1, u2, ang2);
-        const pB2 = r2(qB2);
-        let rA2 = r2(qA2), rB3 = r2(qB3);
-
-        // Hinge 3: A1 -> B2 (same symmetry as Hinge 1: axis A1 -> B2!)
-        const u3 = V3.norm(V3.sub(pB2, pA1));
-        const r3 = p => rotateAroundAxis(p, pA1, u3, ang3);
-        const pA2 = r3(rA2);
-        let sB3 = r3(rB3);
-
-        // Hinge 4: B2 -> A2 (same symmetry as Hinge 2: axis B2 -> A2!)
-        const u4 = V3.norm(V3.sub(pB2, pA2));
-        const r4 = p => rotateAroundAxis(p, pA2, u4, ang4);
-        const pB3 = r4(sB3);
-
-        // Center the 3D folded assembly smoothly so it stays centered in canvas
-        const ptsAll = [pB0, pB1, pA0, pA1, pB2, pA2];
-        const center = V3.scale(ptsAll.reduce((acc, v) => V3.add(acc, v), [0, 0, 0]), 1 / ptsAll.length);
-        const C = p => V3.sub(p, center);
-
-        const faces = [
-          { pts: [C(pB0), C(pB1), C(pA0)], col: pal.back, lbl: 'T1' },
-          { pts: [C(pA0), C(pB1), C(pA1)], col: shadeHex(pal.back, 0.94), lbl: 'T2' },
-          { pts: [C(pB1), C(pB2), C(pA1)], col: shadeHex(pal.back, 0.88), lbl: 'T3' },
-          { pts: [C(pA1), C(pB2), C(pA2)], col: shadeHex(pal.back, 1.04), lbl: 'T4' }
-        ];
-
-        faces.forEach((f, idx) => {
-          sc.addPoly(f.pts, {
-            doubleSided: true,
-            frontColor: pal.front,
-            backColor: f.col,
-            stroke: 'rgba(15,23,42,0.65)',
-            lineWidth: 1.8
+        Object.values(byId).forEach(nd => {
+          nd.flaps.forEach(f => {
+            const A = f.hinge[0], B = f.hinge[1];
+            let U = V3.norm(V3.sub(B, A));
+            const fCen = V3.scale(V3.add(f.pts[2], f.pts[3]), 0.5);
+            if (V3.dot(V3.cross(U, V3.sub(fCen, A)), nd.normal) < 0) U = V3.scale(U, -1);
+            f.pts = f.pts.map(p => rotateAroundAxis(p, A, U, flapFoldRad));
           });
         });
 
-        // T5 locking tab (shrinks/slides slightly inward as tuckT -> 1 so it tucks cleanly into T1 pocket)
-        if (step === 4 || tuckT < 0.96) {
-          const t5Pts = [C(pB2), C(pB3), C(pA2)];
-          const t5Mid = V3.scale(V3.add(V3.add(t5Pts[0], t5Pts[1]), t5Pts[2]), 1 / 3);
-          const inset = 1 - tuckT * 0.14;
-          const adjT5 = t5Pts.map(p => V3.add(t5Mid, V3.scale(V3.sub(p, t5Mid), inset)));
-          sc.addPoly(adjT5, {
-            doubleSided: true,
-            frontColor: '#fef3c7',
-            backColor: '#f59e0b',
-            alpha: step === 5 ? (1 - tuckT * 0.72) : 0.95,
-            stroke: '#b45309',
-            lineWidth: 1.8,
-            zBias: step === 5 ? -0.02 * tuckT : 0.02
-          });
-          if (step === 5 && tuckT < 0.7) {
-            sc.addLabel(t5Mid, '插片 T5 滑入 T1 口袋！', { color: '#92400e', bg: 'rgba(254,243,199,0.92)' });
-          }
-        }
+        let sum = [0, 0, 0], cnt = 0;
+        const allNodes = Object.values(byId);
+        allNodes.forEach(nd => nd.pts.forEach(p => { sum = V3.add(sum, p); cnt++; }));
+        const cen = V3.scale(sum, 1 / cnt);
+        const C = p => V3.sub(p, cen);
 
-        if (step === 5 && tuckT >= 0.85) {
-          // Highlight the 4 vertices of the finished regular tetrahedron!
-          [C(pB0), C(pB1), C(pA0), C(pA1)].forEach((v, i) => {
-            sc.addPoint(v, { color: '#ea580c', r: 5.5, label: `V${i + 1}` });
+        const faceShadeFactors = [1.0, 0.93, 1.05, 0.96, 1.02, 0.90];
+        allNodes.forEach((nd, idx) => {
+          const baseCol = shadeHex(pal.back, faceShadeFactors[idx % faceShadeFactors.length]);
+          sc.addPoly(nd.pts.map(C), {
+            doubleSided: true,
+            frontColor: pal.front,
+            backColor: baseCol,
+            stroke: 'rgba(15,23,42,0.74)',
+            lineWidth: 1.8
           });
+
+          if (nd.hinge) {
+            sc.addLine(C(nd.hinge[0]), C(nd.hinge[1]), {
+              color: '#2563eb',
+              dash: step === 2 ? null : [6, 4],
+              width: step === 2 ? 1.8 : 2.6,
+              zBias: 0.025
+            });
+          }
+
+          const flapAlpha = step === 2 ? Math.max(0, 1 - t * 1.15) : 0.92;
+          if (flapAlpha > 0.04) {
+            nd.flaps.forEach(f => {
+              sc.addPoly(f.pts.map(C), {
+                doubleSided: true,
+                frontColor: '#fef3c7',
+                backColor: '#f59e0b',
+                alpha: flapAlpha,
+                stroke: '#b45309',
+                lineWidth: 1.35,
+                zBias: step === 2 ? -0.02 : 0.005
+              });
+            });
+          }
+
+          if (step === 0) {
+            const fc = C(polyCentroid(nd.pts));
+            sc.addLabel([fc[0], fc[1], fc[2] + 0.04], nd.label, {
+              color: accentColor, bg: 'rgba(255,255,255,0.88)', size: 12
+            });
+          }
+        });
+
+        if (step === 0) {
+          sc.addLabel([0, -1.78, 0.05], captionFlat, { color: accentColor });
+        } else if (step === 1) {
+          sc.addLabel([0, -1.55, 0], `相鄰兩面二面角：${(180 - foldRad * 180 / Math.PI).toFixed(1)}°（合體目標 ${targetDegLabel}）`, { color: accentColor, zBias: 1.5 });
+        } else if (step === 2 && t > 0.8) {
+          const uniq = [];
+          allNodes.forEach(nd => nd.pts.forEach(p => {
+            const cp = C(p);
+            if (!uniq.some(u => V3.len(V3.sub(u, cp)) < 0.14)) uniq.push(cp);
+          }));
+          uniq.forEach((v, i) => sc.addPoint(v, { color: '#0f172a', r: 5.2, label: `V${i + 1}` }));
         }
       }
 
-      /* =======================================================================
-         7. Phase 1B: Classic 6-Piece Sonobe Cube (6 Steps)
-      ======================================================================= */
+      function buildTetScene(sc) {
+        const a = 1.45;
+        const h = a * Math.sqrt(3) / 2;
+        const w = a * 0.16, ins = a * 0.14;
+        const targetFold = Math.acos(-1 / 3); // 109.4712° -> interior dihedral 70.5288°
+
+        if (state.tetNetType === 'big') {
+          // Big Triangle Net (centered on inverted F1)
+          const M1 = [-a / 2, 0, 0], M2 = [a / 2, 0, 0], M3 = [0, -h, 0];
+          const Vtop = [0, h, 0], Vbl = [-a, -h, 0], Vbr = [a, -h, 0];
+          const nodes = [
+            { id: 'F1', parent: null, hinge: null, pts: [M1, M2, M3], label: 'F₁', flaps: [] },
+            { id: 'F2', parent: 'F1', hinge: [M1, M2], pts: [M1, M2, Vtop], label: 'F₂', flaps: [makeTrapezoidFlap(M1, Vtop, M2, w, ins)] },
+            { id: 'F3', parent: 'F1', hinge: [M1, M3], pts: [Vbl, M3, M1], label: 'F₃', flaps: [makeTrapezoidFlap(Vbl, M3, M1, w, ins)] },
+            { id: 'F4', parent: 'F1', hinge: [M2, M3], pts: [M3, Vbr, M2], label: 'F₄', flaps: [makeTrapezoidFlap(M2, Vbr, M3, w, ins)] }
+          ];
+          foldAndRenderNet(sc, nodes, 'F1', targetFold, '展開圖 A：大三角形型（4 面・3 摺線・3 黏貼瓣）', '70.5°', '#0f766e');
+        } else {
+          // 4-Triangle Strip Net
+          const B0 = [0, 0, 0], B1 = [a, 0, 0], B2 = [2 * a, 0, 0];
+          const A0 = [0.5 * a, h, 0], A1 = [1.5 * a, h, 0], A2 = [2.5 * a, h, 0];
+          const nodes = [
+            { id: 'F2', parent: null, hinge: null, pts: [A0, B1, A1], label: 'F₂', flaps: [makeTrapezoidFlap(A0, A1, B1, w, ins)] },
+            { id: 'F1', parent: 'F2', hinge: [A0, B1], pts: [B0, B1, A0], label: 'F₁', flaps: [makeTrapezoidFlap(B0, B1, A0, w, ins)] },
+            { id: 'F3', parent: 'F2', hinge: [B1, A1], pts: [B1, B2, A1], label: 'F₃', flaps: [] },
+            { id: 'F4', parent: 'F3', hinge: [A1, B2], pts: [A1, B2, A2], label: 'F₄', flaps: [makeTrapezoidFlap(B2, A2, A1, w, ins)] }
+          ];
+          foldAndRenderNet(sc, nodes, 'F2', targetFold, '展開圖 B：四連長條型（4 面・3 摺線・3 黏貼瓣）', '70.5°', '#0f766e');
+        }
+      }
+
       function buildCubeScene(sc) {
-        const pal = WASHI_PALETTES[state.paletteIdx];
-        const t = easeInOut(state.t);
-        const step = state.stepIdx;
-        const eps = 0.01;
-        // Work in square coordinates [-2, 2] x [-2, 2] scaled by s = 0.62
-        const s = 0.62;
-        const pt = (x, y, z = 0) => [x * s, y * s, z * s];
+        const a = 0.92;
+        const w = a * 0.17, ins = a * 0.14;
+        const P = (c, r) => [c * a, r * a, 0];
+        const sq = (c, r) => [P(c, r), P(c + 1, r), P(c + 1, r + 1), P(c, r + 1)];
+        const midSq = (c, r) => P(c + 0.5, r + 0.5);
+        const targetFold = Math.PI / 2; // exact 90°
 
-        if (step === 0) {
-          // Step B1: Cupboard fold — left [-2,-1] folds right onto [-1,0], right [1,2] folds left onto [0,1]
-          const ang = t * Math.PI * 0.985;
-          const rotY = (p, xAxis, rad) => rotateAroundAxis(p, pt(xAxis, 0, 0), [0, 1, 0], rad);
-
-          const centerPanel = [pt(-1, -2), pt(1, -2), pt(1, 2), pt(-1, 2)];
-          const leftDoor = [pt(-2, -2), pt(-1, -2), pt(-1, 2), pt(-2, 2)].map(p => {
-            const r = rotY(p, -1, ang);
-            return [r[0], r[1], r[2] + eps * t];
-          });
-          const rightDoor = [pt(1, -2), pt(2, -2), pt(2, 2), pt(1, 2)].map(p => {
-            const r = rotY(p, 1, -ang);
-            return [r[0], r[1], r[2] + eps * t];
-          });
-
-          sc.addPoly(centerPanel, { doubleSided: true, frontColor: pal.front, backColor: pal.back });
-          sc.addPoly(leftDoor, { doubleSided: true, frontColor: pal.front, backColor: pal.back, zBias: 0.01 });
-          sc.addPoly(rightDoor, { doubleSided: true, frontColor: pal.front, backColor: pal.back, zBias: 0.01 });
-
-          sc.addLine(pt(-1, -2, 0.03), pt(-1, 2, 0.03), { color: '#2563eb', dash: [6, 4] });
-          sc.addLine(pt(1, -2, 0.03), pt(1, 2, 0.03), { color: '#2563eb', dash: [6, 4] });
-          sc.addLine(pt(0, -2, 0.03), pt(0, 2, 0.03), { color: '#059669', width: 1.8 });
-          return;
-        }
-
-        if (step === 1) {
-          // Step B2: Small 45° corners — bottom-left (-1,-2) folds onto (0,-1) across (-1,-1)-(0,-2),
-          // top-right (1,2) folds onto (0,1) across (0,2)-(1,1)
-          const ang = t * Math.PI * 0.985;
-
-          // Base doors (clipped)
-          const leftMain = [pt(-1, -1), pt(0, -2), pt(0, 2), pt(-1, 2)];
-          const rightMain = [pt(0, -2), pt(1, -2), pt(1, 1), pt(0, 2)];
-          sc.addPoly(leftMain, { doubleSided: true, frontColor: pal.back, backColor: pal.front });
-          sc.addPoly(rightMain, { doubleSided: true, frontColor: pal.back, backColor: pal.front });
-
-          // Small corner 1: (-1,-2) across (-1,-1)->(0,-2)
-          const A1 = pt(-1, -1), B1 = pt(0, -2);
-          const u1 = V3.norm(V3.sub(B1, A1));
-          const c1 = [A1, pt(-1, -2), B1].map(p => {
-            const r = rotateAroundAxis(p, A1, u1, -ang);
-            return [r[0], r[1], r[2] + eps * t];
-          });
-
-          // Small corner 2: (1,2) across (1,1)->(0,2)
-          const A2 = pt(1, 1), B2 = pt(0, 2);
-          const u2 = V3.norm(V3.sub(B2, A2));
-          const c2 = [A2, pt(1, 2), B2].map(p => {
-            const r = rotateAroundAxis(p, A2, u2, -ang);
-            return [r[0], r[1], r[2] + eps * t];
-          });
-
-          sc.addPoly(c1, { doubleSided: true, frontColor: pal.back, backColor: pal.front, zBias: 0.015 });
-          sc.addPoly(c2, { doubleSided: true, frontColor: pal.back, backColor: pal.front, zBias: 0.015 });
-
-          sc.addLine([A1[0], A1[1], 0.03], [B1[0], B1[1], 0.03], { color: '#2563eb', dash: [6, 4], width: 2.5 });
-          sc.addLine([A2[0], A2[1], 0.03], [B2[0], B2[1], 0.03], { color: '#2563eb', dash: [6, 4], width: 2.5 });
-          sc.addLine(pt(0, -2, 0.02), pt(0, 2, 0.02), { color: 'rgba(15,23,42,0.35)', width: 1.2 });
-          return;
-        }
-
-        if (step === 2) {
-          // Step B3: Big 45° folds to form parallelogram (-1,0)-(1,-2)-(1,0)-(-1,2)
-          // Bottom-left flap (-1,0)-(1,-2)-(0,-2)-(-1,-1) folds across (-1,0)->(1,-2)
-          // Top-right flap (1,0)-(-1,2)-(0,2)-(1,1) folds across (1,0)->(-1,2)
-          const ang = t * Math.PI * 0.985;
-
-          const paraBody = [pt(-1, 0), pt(1, -2), pt(1, 0), pt(-1, 2)];
-          sc.addPoly(paraBody, { doubleSided: true, frontColor: pal.back, backColor: pal.front });
-
-          const P1 = pt(-1, 0), Q1 = pt(1, -2);
-          const u1 = V3.norm(V3.sub(Q1, P1));
-          const botFlap = [P1, pt(-1, -1), pt(0, -2), Q1].map(p => {
-            const r = rotateAroundAxis(p, P1, u1, -ang);
-            return [r[0], r[1], r[2] + eps * t];
-          });
-
-          const P2 = pt(1, 0), Q2 = pt(-1, 2);
-          const u2 = V3.norm(V3.sub(Q2, P2));
-          const topFlap = [P2, pt(1, 1), pt(0, 2), Q2].map(p => {
-            const r = rotateAroundAxis(p, P2, u2, -ang);
-            return [r[0], r[1], r[2] + eps * t];
-          });
-
-          sc.addPoly(botFlap, { doubleSided: true, frontColor: pal.back, backColor: pal.front, zBias: 0.015 });
-          sc.addPoly(topFlap, { doubleSided: true, frontColor: pal.back, backColor: pal.front, zBias: 0.015 });
-
-          sc.addLine([P1[0], P1[1], 0.03], [Q1[0], Q1[1], 0.03], { color: '#2563eb', dash: [6, 4], width: 2.6 });
-          sc.addLine([P2[0], P2[1], 0.03], [Q2[0], Q2[1], 0.03], { color: '#2563eb', dash: [6, 4], width: 2.6 });
-          return;
-        }
-
-        if (step === 3) {
-          // Step B4: Flip the finished Sonobe parallelogram over (180 deg around Y) to reveal smooth square & pockets!
-          const flipAng = t * Math.PI;
-          const R = p => rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], flipAng);
-
-          // Central square vertices: (-1,0), (0,-1), (1,0), (0,1)
-          // Tabs: top-left (-1,0)-(0,1)-(-1,2), bottom-right (0,-1)-(1,-2)-(1,0)
-          const sq = [pt(-1, 0), pt(0, -1), pt(1, 0), pt(0, 1)].map(R);
-          const tabTop = [pt(-1, 0), pt(0, 1), pt(-1, 2)].map(R);
-          const tabBot = [pt(0, -1), pt(1, -2), pt(1, 0)].map(R);
-
-          sc.addPoly(sq, { doubleSided: true, frontColor: pal.back, backColor: shadeHex(pal.back, 1.06), stroke: 'rgba(15,23,42,0.6)', lineWidth: 1.6 });
-          sc.addPoly(tabTop, { doubleSided: true, frontColor: shadeHex(pal.back, 0.9), backColor: shadeHex(pal.back, 0.92), stroke: 'rgba(15,23,42,0.55)', lineWidth: 1.5 });
-          sc.addPoly(tabBot, { doubleSided: true, frontColor: shadeHex(pal.back, 0.9), backColor: shadeHex(pal.back, 0.92), stroke: 'rgba(15,23,42,0.55)', lineWidth: 1.5 });
-
-          // Diagonal pocket seam on the back (visible after flip)
-          const pL = R(pt(-1, 0, -0.02)), pR = R(pt(1, 0, -0.02));
-          sc.addLine(pL, pR, { color: '#0f172a', width: 2.0, zBias: 0.02 });
-          if (t > 0.75) {
-            sc.addLabel(R(pt(0, 0.45, -0.04)), '口袋 1', { color: '#1d4ed8', bg: 'rgba(219,234,254,0.92)' });
-            sc.addLabel(R(pt(0, -0.45, -0.04)), '口袋 2', { color: '#1d4ed8', bg: 'rgba(219,234,254,0.92)' });
-            sc.addLabel(R(pt(-0.7, 1.15, -0.04)), '插片 A', { color: '#92400e', bg: 'rgba(254,243,199,0.92)' });
-            sc.addLabel(R(pt(0.7, -1.15, -0.04)), '插片 B', { color: '#92400e', bg: 'rgba(254,243,199,0.92)' });
-          }
-          return;
-        }
-
-        if (step === 4) {
-          // Step B5: Fold the 2 triangular tabs UP by 90° around the central square edges!
-          // Rotate 45 deg in XY so central square is axis-aligned [-L, L] x [-L, L] for crystal clarity!
-          const L = 0.75; // half-side of central square (full side = 1.5)
-          const ang = t * (Math.PI / 2);
-
-          const sq = [[-L, -L, 0], [L, -L, 0], [L, L, 0], [-L, L, 0]];
-          // Top tab attached to (-L, L) - (L, L), right-angle triangle pointing up (+Y)
-          const tabTopFlat = [[-L, L, 0], [L, L, 0], [-L, 3 * L, 0]]; // legs 2L and 2L? Wait: Sonobe tab is 45-45-90 with leg = side of square = 2L,Wait:
-          // Check earlier verified geometry!
-          // Central square side = sqrt(2). Tab vertices: (1,2)-(2,3)-(1,4).
-          // Distance (1,2)-(2,3) = sqrt(2), Distance (2,3)-(1,4) = sqrt(2), angle at (2,3) = 90°!
-          // Wait: in axis-aligned square of side 2L:
-          // Edge (-L, L) to (L, L) has length 2L. Right angle at (L, L), other leg (L, L) to (L, 3L) has length 2L!
-          // Wait: let's check hypotenuse: (-L, L) to (L, 3L) has length 2L*sqrt(2) = diagonal of the square! YES!!
-          const tab1 = [[-L, L, 0], [L, L, 0], [L, 3 * L, 0]].map(p =>
-            rotateAroundAxis(p, [0, L, 0], [-1, 0, 0], ang)
-          );
-          const tab2 = [[L, -L, 0], [-L, -L, 0], [-L, -3 * L, 0]].map(p =>
-            rotateAroundAxis(p, [0, -L, 0], [1, 0, 0], ang)
-          );
-
-          sc.addPoly(sq, { doubleSided: true, frontColor: pal.front, backColor: pal.back, stroke: 'rgba(15,23,42,0.7)', lineWidth: 1.8 });
-          sc.addPoly(tab1, { doubleSided: true, frontColor: '#fef3c7', backColor: '#f59e0b', stroke: '#b45309', lineWidth: 1.6 });
-          sc.addPoly(tab2, { doubleSided: true, frontColor: '#fef3c7', backColor: '#f59e0b', stroke: '#b45309', lineWidth: 1.6 });
-
-          // Diagonal pocket line on central square
-          sc.addLine([-L, -L, 0.015], [L, L, 0.015], { color: '#1d4ed8', width: 2.2 });
-          sc.addLine([-L, L, 0.02], [L, L, 0.02], { color: '#2563eb', dash: [6, 4], width: 2.4 });
-          sc.addLine([-L, -L, 0.02], [L, -L, 0.02], { color: '#2563eb', dash: [6, 4], width: 2.4 });
-          sc.addLabel([0, 0, -0.15], '中央正方形面（邊長 = s·√2/4）', { color: '#0f172a' });
-          return;
-        }
-
-        // Step B6: 6-Piece 3-Color Sonobe Cube Assembly (Opposite Faces Same Color!)
-        const h = 0.88;
-        // Define 6 faces: normal, u, v, colorIdx (0,1=Red; 2,3=Blue; 4,5=Yellow), arrival order
-        const facesDef = [
-          { n: [0, 0, -1], u: [1, 0, 0], v: [0, -1, 0], c: CUBE_FACE_COLORS[0], name: '底面（紅 1）', order: 0 },
-          { n: [1, 0, 0],  u: [0, 1, 0], v: [0, 0, 1],  c: CUBE_FACE_COLORS[2], name: '右面（藍 1）', order: 1 },
-          { n: [0, 1, 0],  u: [-1, 0, 0], v: [0, 0, 1], c: CUBE_FACE_COLORS[4], name: '後面（黃 1）', order: 2 },
-          { n: [-1, 0, 0], u: [0, -1, 0], v: [0, 0, 1], c: CUBE_FACE_COLORS[3], name: '左面（藍 2）', order: 3 },
-          { n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1],  c: CUBE_FACE_COLORS[5], name: '前面（黃 2）', order: 4 },
-          { n: [0, 0, 1],  u: [1, 0, 0], v: [0, 1, 0],  c: CUBE_FACE_COLORS[1], name: '頂面（紅 2）', order: 5 }
-        ];
-
-        facesDef.forEach((f) => {
-          // Each piece slides in smoothly along its normal vector during its time window
-          const start = f.order * 0.14;
-          const localT = easeInOut(Math.max(0, Math.min(1, (t - start) / 0.28)));
-          const dist = h + (1 - localT) * 1.45;
-          const alpha = Math.min(1, localT * 2.2 + 0.12);
-
-          const center = V3.scale(f.n, dist);
-          const p0 = V3.add(center, V3.add(V3.scale(f.u, -h), V3.scale(f.v, -h)));
-          const p1 = V3.add(center, V3.add(V3.scale(f.u, h), V3.scale(f.v, -h)));
-          const p2 = V3.add(center, V3.add(V3.scale(f.u, h), V3.scale(f.v, h)));
-          const p3 = V3.add(center, V3.add(V3.scale(f.u, -h), V3.scale(f.v, h)));
-
-          // Face square
-          sc.addPoly([p0, p1, p2, p3], {
-            doubleSided: true,
-            frontColor: f.c.front,
-            backColor: f.c.back,
-            alpha,
-            stroke: 'rgba(15,23,42,0.72)',
-            lineWidth: 1.8
-          });
-
-          // Sonobe diagonal seam across face
-          sc.addLine(p0, p2, { color: 'rgba(15,23,42,0.38)', width: 1.4, zBias: 0.015 });
-
-          // Two inward 90° tabs visible while piece is sliding in!
-          if (localT < 0.92) {
-            const tabA = [p3, p2, V3.sub(p2, V3.scale(f.n, h * 1.35))];
-            const tabB = [p1, p0, V3.sub(p0, V3.scale(f.n, h * 1.35))];
-            sc.addPoly(tabA, { doubleSided: true, frontColor: f.c.back, backColor: f.c.front, alpha: alpha * 0.85, stroke: 'rgba(15,23,42,0.45)', lineWidth: 1.1 });
-            sc.addPoly(tabB, { doubleSided: true, frontColor: f.c.back, backColor: f.c.front, alpha: alpha * 0.85, stroke: 'rgba(15,23,42,0.45)', lineWidth: 1.1 });
-          }
-        });
-
-        // Show 8 vertices once locked
-        if (t > 0.94) {
-          for (const sx of [-h, h]) for (const sy of [-h, h]) for (const sz of [-h, h]) {
-            sc.addPoint([sx, sy, sz], { color: '#0f172a', r: 4.2 });
-          }
+        if (state.cubeNetType === 'cross') {
+          // Cross Net: root F1 at (1,2), top F2 at (1,3), left F3 at (0,2), right F4 at (2,2), front F5 at (1,1), lid F6 at (1,0)
+          const nodes = [
+            { id: 'F1', parent: null, hinge: null, pts: sq(1, 2), label: 'F₁', flaps: [] },
+            {
+              id: 'F2', parent: 'F1', hinge: [P(1, 3), P(2, 3)], pts: sq(1, 3), label: 'F₂',
+              flaps: [
+                makeTrapezoidFlap(P(1, 3), P(1, 4), midSq(1, 3), w, ins),
+                makeTrapezoidFlap(P(2, 3), P(2, 4), midSq(1, 3), w, ins)
+              ]
+            },
+            {
+              id: 'F3', parent: 'F1', hinge: [P(1, 2), P(1, 3)], pts: sq(0, 2), label: 'F₃',
+              flaps: [makeTrapezoidFlap(P(0, 2), P(1, 2), midSq(0, 2), w, ins)]
+            },
+            {
+              id: 'F4', parent: 'F1', hinge: [P(2, 2), P(2, 3)], pts: sq(2, 2), label: 'F₄',
+              flaps: [makeTrapezoidFlap(P(2, 2), P(3, 2), midSq(2, 2), w, ins)]
+            },
+            { id: 'F5', parent: 'F1', hinge: [P(1, 2), P(2, 2)], pts: sq(1, 1), label: 'F₅', flaps: [] },
+            {
+              id: 'F6', parent: 'F5', hinge: [P(1, 1), P(2, 1)], pts: sq(1, 0), label: 'F₆',
+              flaps: [
+                makeTrapezoidFlap(P(1, 0), P(1, 1), midSq(1, 0), w, ins),
+                makeTrapezoidFlap(P(2, 0), P(2, 1), midSq(1, 0), w, ins),
+                makeTrapezoidFlap(P(1, 0), P(2, 0), midSq(1, 0), w, ins)
+              ]
+            }
+          ];
+          foldAndRenderNet(sc, nodes, 'F1', targetFold, '展開圖 A：經典十字型（6 面・5 摺線・7 黏貼瓣）', '90.0°', '#1d4ed8');
+        } else {
+          // Staircase Net: root F1 at (1,1), F2=(0,1), F3=(0,2), F4=(1,0), F5=(2,0), F6=(2,-1)
+          const nodes = [
+            {
+              id: 'F1', parent: null, hinge: null, pts: sq(1, 1), label: 'F₁',
+              flaps: [
+                makeTrapezoidFlap(P(1, 2), P(2, 2), midSq(1, 1), w, ins),
+                makeTrapezoidFlap(P(2, 1), P(2, 2), midSq(1, 1), w, ins)
+              ]
+            },
+            {
+              id: 'F2', parent: 'F1', hinge: [P(1, 1), P(1, 2)], pts: sq(0, 1), label: 'F₂',
+              flaps: [
+                makeTrapezoidFlap(P(0, 1), P(1, 1), midSq(0, 1), w, ins),
+                makeTrapezoidFlap(P(0, 1), P(0, 2), midSq(0, 1), w, ins)
+              ]
+            },
+            {
+              id: 'F3', parent: 'F2', hinge: [P(0, 2), P(1, 2)], pts: sq(0, 2), label: 'F₃',
+              flaps: [makeTrapezoidFlap(P(0, 3), P(1, 3), midSq(0, 2), w, ins)]
+            },
+            {
+              id: 'F4', parent: 'F1', hinge: [P(1, 1), P(2, 1)], pts: sq(1, 0), label: 'F₄',
+              flaps: [makeTrapezoidFlap(P(1, 0), P(2, 0), midSq(1, 0), w, ins)]
+            },
+            { id: 'F5', parent: 'F4', hinge: [P(2, 0), P(2, 1)], pts: sq(2, 0), label: 'F₅', flaps: [] },
+            {
+              id: 'F6', parent: 'F5', hinge: [P(2, 0), P(3, 0)], pts: sq(2, -1), label: 'F₆',
+              flaps: [makeTrapezoidFlap(P(3, -1), P(3, 0), midSq(2, -1), w, ins)]
+            }
+          ];
+          foldAndRenderNet(sc, nodes, 'F1', targetFold, '展開圖 B：對稱階梯型（6 面・5 摺線・7 黏貼瓣）', '90.0°', '#1d4ed8');
         }
       }
 
@@ -1761,7 +1470,7 @@
 
         // Step / Movie animation
         if (state.playing) {
-          const speed = (state.phase === 'fold' && state.mission === 'cube' && state.stepIdx === 5) ? 0.34 : 0.55;
+          const speed = (state.phase === 'fold' && state.stepIdx === 1) ? 0.42 : 0.55;
           state.t = Math.min(1, state.t + dt * speed);
           syncSliderUI();
           if (state.t >= 1) {
@@ -1832,7 +1541,7 @@
         // Slider label
         const sLbl = document.getElementById('sliderLabel');
         if (state.phase === 'fold') {
-          sLbl.textContent = (state.mission === 'cube' && state.stepIdx === 5) ? '組裝進度' : '翻摺進度';
+          sLbl.textContent = state.stepIdx === 0 ? '預壓邊瓣' : (state.stepIdx === 1 ? '立體摺起' : '邊瓣黏合');
         } else if (state.theoryTab === 0) {
           sLbl.textContent = '頂點摺合進度';
         } else if (state.theoryTab === 1) {
@@ -1844,12 +1553,24 @@
         // Stage Bar Left
         const left = document.getElementById('stageBarLeft');
         if (state.phase === 'fold') {
-          const steps = state.mission === 'tet' ? TET_STEPS : CUBE_STEPS;
+          const isTet = state.mission === 'tet';
+          const steps = isTet ? TET_STEPS : CUBE_STEPS;
+          const netHtml = isTet
+            ? `<div class="net-tabs">
+                <button class="net-btn ${state.tetNetType === 'big' ? 'active' : ''}" data-net="big">大三角形型</button>
+                <button class="net-btn ${state.tetNetType === 'strip' ? 'active' : ''}" data-net="strip">長條型</button>
+              </div>`
+            : `<div class="net-tabs">
+                <button class="net-btn ${state.cubeNetType === 'cross' ? 'active' : ''}" data-net="cross">十字型</button>
+                <button class="net-btn ${state.cubeNetType === 'stair' ? 'active' : ''}" data-net="stair">階梯型</button>
+              </div>`;
+
           left.innerHTML = `
             <div class="mission-tabs">
-              <button class="mission-btn ${state.mission === 'tet' ? 'active' : ''}" data-mission="tet">🔺 任務 A：正四面體（1 張）</button>
-              <button class="mission-btn cube ${state.mission === 'cube' ? 'active' : ''}" data-mission="cube">🧊 任務 B：正六面體（6 張 Sonobe）</button>
+              <button class="mission-btn ${isTet ? 'active' : ''}" data-mission="tet">🔺 任務 A：正四面體展開圖</button>
+              <button class="mission-btn cube ${!isTet ? 'active' : ''}" data-mission="cube">🧊 任務 B：正六面體展開圖</button>
             </div>
+            ${netHtml}
             <div class="stage-steps-row">
               ${steps.map((s, i) => `<button class="stage-btn ${i === state.stepIdx ? 'active' : ''}" data-step="${i}">${s.short}</button>`).join('')}
             </div>
@@ -1864,6 +1585,15 @@
             playPaperRustle();
             renderChrome();
           }));
+          left.querySelectorAll('[data-net]').forEach(b => b.addEventListener('click', () => {
+            if (state.mission === 'tet') state.tetNetType = b.dataset.net;
+            else state.cubeNetType = b.dataset.net;
+            state.t = 0;
+            state.playing = true;
+            state.moviePlaying = false;
+            playPaperRustle();
+            renderChrome();
+          }));
           left.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
             state.stepIdx = Number(b.dataset.step);
             state.t = 0;
@@ -1875,7 +1605,7 @@
           }));
 
           const cur = steps[state.stepIdx];
-          document.getElementById('hudStatus').textContent = `${state.mission === 'tet' ? '任務 A・正四面體' : '任務 B・正六面體'}｜步驟 ${state.stepIdx + 1} / ${steps.length}`;
+          document.getElementById('hudStatus').textContent = `${isTet ? '正四面體展開圖' : '正六面體展開圖'}｜步驟 ${state.stepIdx + 1} / ${steps.length}`;
           document.getElementById('bannerHint').textContent = cur.title;
           document.getElementById('bannerMeta').textContent = '滑鼠拖曳旋轉 3D・滾輪縮放';
           document.getElementById('canvasLegend').style.display = 'flex';
@@ -1916,10 +1646,12 @@
           panel.innerHTML = `
             <div class="step-header">
               <div>
-                <span class="step-kicker ${isTet ? 'teal' : ''}">${isTet ? '任務 A｜單張正方形自鎖' : '任務 B｜6 張經典 Sonobe 模組'}</span>
+                <span class="step-kicker ${isTet ? 'teal' : ''}">${isTet ? '任務 A｜單張正四面體展開圖（共 3 步）' : '任務 B｜單張正六面體展開圖（共 3 步）'}</span>
                 <h2 class="step-title">${cur.title}</h2>
               </div>
             </div>
+
+            <div class="mantra-pill">✨ ${cur.mantra}</div>
 
             <p class="step-desc">${cur.desc}</p>
 
@@ -1929,7 +1661,7 @@
             </div>
 
             <div class="ctrl-section">
-              <div class="ctrl-title">🎨 色紙配色切換（護眼和紙色）</div>
+              <div class="ctrl-title">🎨 底圖色紙配色切換（護眼和紙色）</div>
               <div class="swatch-row">
                 ${WASHI_PALETTES.map((p, idx) => `
                   <button class="swatch ${idx === state.paletteIdx ? 'active' : ''}"
@@ -1939,11 +1671,11 @@
             </div>
 
             <div class="ctrl-section">
-              <div class="ctrl-title">📦 本任務規格一覽</div>
+              <div class="ctrl-title">📦 本展開圖規格一覽（剪下即摺）</div>
               <div class="stat-grid">
-                <div class="stat-box"><div class="num">${isTet ? '1 張' : '6 張'}</div><div class="lbl">15cm 色紙</div></div>
-                <div class="stat-box"><div class="num">${isTet ? '4.3 cm' : '5.3 cm'}</div><div class="lbl">成品邊長</div></div>
-                <div class="stat-box"><div class="num">${isTet ? '4 面' : '6 面'}</div><div class="lbl">純平面結構</div></div>
+                <div class="stat-box"><div class="num">1 張</div><div class="lbl">A4 展開底圖</div></div>
+                <div class="stat-box"><div class="num">${isTet ? '4.33 cm' : '3.60 cm'}</div><div class="lbl">成品邊長</div></div>
+                <div class="stat-box"><div class="num">${isTet ? '3 摺・3 瓣' : '5 摺・7 瓣'}</div><div class="lbl">F−1 / V−1</div></div>
               </div>
             </div>
 
